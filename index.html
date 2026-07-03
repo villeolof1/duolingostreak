@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Duolingo Streak Check</title>
+  <style>
+    :root {
+      --bg0: #07110b;
+      --bg1: #0d2415;
+      --card: rgba(255,255,255,.08);
+      --card2: rgba(255,255,255,.12);
+      --stroke: rgba(255,255,255,.16);
+      --text: #f3fff6;
+      --muted: rgba(243,255,246,.68);
+      --soft: rgba(243,255,246,.46);
+      --green: #58e56f;
+      --green2: #9cff62;
+      --amber: #ffd166;
+      --red: #ff6f83;
+      --blue: #69d6ff;
+      --shadow: 0 26px 90px rgba(0,0,0,.42);
+      --r24: 24px;
+      --r18: 18px;
+      --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg0); }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 18% 5%, rgba(88,229,111,.28), transparent 28rem),
+        radial-gradient(circle at 84% 18%, rgba(105,214,255,.18), transparent 28rem),
+        radial-gradient(circle at 60% 92%, rgba(255,209,102,.16), transparent 26rem),
+        linear-gradient(135deg, #061009, #0b1d12 45%, #07110b);
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(circle at 50% 22%, black, transparent 68%);
+    }
+    a { color: inherit; }
+    .shell {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 42px;
+      position: relative;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .logo {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(88,229,111,.92), rgba(156,255,98,.92));
+      box-shadow: 0 14px 44px rgba(88,229,111,.24), inset 0 -10px 18px rgba(0,0,0,.18);
+      color: #07220e;
+      font-weight: 1000;
+      font-size: 24px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,.07);
+      border-radius: 999px;
+      padding: 9px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      backdrop-filter: blur(16px);
+      white-space: nowrap;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(88,229,111,.12);
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+    .panel {
+      border: 1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.065));
+      border-radius: var(--r24);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+      overflow: hidden;
+      position: relative;
+    }
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(135deg, rgba(255,255,255,.16), transparent 34%, rgba(88,229,111,.08));
+      mix-blend-mode: screen;
+    }
+    .intro {
+      padding: 34px;
+      min-height: 530px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .eyebrow {
+      display: inline-flex;
+      width: fit-content;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: rgba(88,229,111,.14);
+      border: 1px solid rgba(88,229,111,.24);
+      color: #dffff0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .big {
+      margin: 22px 0 14px;
+      max-width: 780px;
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: .92;
+      letter-spacing: -.07em;
+    }
+    .big span {
+      background: linear-gradient(135deg, #f6fff9, #9cff62 65%, #58e56f);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sub {
+      margin: 0;
+      max-width: 630px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    .formCard {
+      margin-top: 28px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.17);
+      border-radius: 22px;
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+    }
+    label { display: block; color: rgba(243,255,246,.74); font-weight: 750; font-size: 13px; margin-bottom: 10px; }
+    .inputRow {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+    .inputWrap {
+      display: flex;
+      align-items: center;
+      min-height: 58px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.08);
+      border-radius: 18px;
+      padding: 0 16px;
+      transition: border-color .18s var(--ease), background .18s var(--ease), box-shadow .18s var(--ease);
+    }
+    .inputWrap:focus-within {
+      border-color: rgba(88,229,111,.72);
+      background: rgba(255,255,255,.11);
+      box-shadow: 0 0 0 5px rgba(88,229,111,.12);
+    }
+    .at { color: var(--soft); font-weight: 900; margin-right: 2px; }
+    input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 17px;
+      font-weight: 760;
+    }
+    input::placeholder { color: rgba(243,255,246,.34); }
+    button {
+      appearance: none;
+      border: 0;
+      color: #061108;
+      border-radius: 18px;
+      padding: 0 22px;
+      min-height: 58px;
+      background: linear-gradient(135deg, var(--green2), var(--green));
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 16px 42px rgba(88,229,111,.22), inset 0 -10px 18px rgba(0,0,0,.10);
+      transition: transform .16s var(--ease), filter .16s var(--ease), opacity .16s var(--ease);
+      white-space: nowrap;
+    }
+    button:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    button:active { transform: translateY(1px) scale(.99); }
+    button:disabled { opacity: .58; cursor: wait; transform: none; }
+    .secondary {
+      min-height: 44px;
+      padding: 0 14px;
+      color: var(--text);
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: none;
+    }
+    .miniNote {
+      margin: 12px 2px 0;
+      color: var(--soft);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+      position: relative;
+      z-index: 1;
+    }
+    .feature {
+      border: 1px solid rgba(255,255,255,.13);
+      background: rgba(255,255,255,.06);
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 112px;
+    }
+    .feature b { display: block; font-size: 14px; margin-bottom: 8px; }
+    .feature p { margin: 0; color: var(--soft); font-size: 13px; line-height: 1.45; }
+    .resultPanel { padding: 22px; display: flex; flex-direction: column; min-height: 530px; }
+    .statusCard {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 50% 14%, rgba(88,229,111,.15), transparent 17rem),
+        rgba(0,0,0,.16);
+      border: 1px solid rgba(255,255,255,.13);
+      padding: 22px;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .orb {
+      width: min(245px, 52vw);
+      aspect-ratio: 1;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 38% 30%, rgba(255,255,255,.95), rgba(156,255,98,.92) 18%, rgba(88,229,111,.85) 45%, rgba(23,94,42,.88) 72%),
+        linear-gradient(135deg, var(--green2), var(--green));
+      box-shadow:
+        0 28px 80px rgba(88,229,111,.26),
+        inset -22px -32px 46px rgba(0,0,0,.26),
+        inset 18px 16px 28px rgba(255,255,255,.22);
+      color: #061108;
+      transform: translateZ(0);
+      transition: background .28s var(--ease), box-shadow .28s var(--ease), transform .28s var(--ease);
+    }
+    .orb.warn {
+      background: radial-gradient(circle at 38% 30%, #fff7d8, #ffd166 32%, #b27014 76%);
+      box-shadow: 0 28px 80px rgba(255,209,102,.22), inset -22px -32px 46px rgba(0,0,0,.24);
+    }
+    .orb.bad {
+      background: radial-gradient(circle at 38% 30%, #ffe8ec, #ff6f83 35%, #8d2435 78%);
+      box-shadow: 0 28px 80px rgba(255,111,131,.22), inset -22px -32px 46px rgba(0,0,0,.24);
+    }
+    .orb.loading { animation: breathe 1.35s ease-in-out infinite alternate; }
+    @keyframes breathe { from { transform: scale(.985); } to { transform: scale(1.02); } }
+    .orbInner { line-height: 1; }
+    .orbIcon { font-size: 54px; margin-bottom: 8px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.2)); }
+    .orbValue { font-size: clamp(44px, 8vw, 72px); font-weight: 1000; letter-spacing: -.06em; }
+    .orbLabel { margin-top: 6px; font-size: 13px; font-weight: 950; letter-spacing: .08em; text-transform: uppercase; color: rgba(6,17,8,.72); }
+    .resultTitle { margin: 24px 0 6px; font-size: 28px; letter-spacing: -.04em; }
+    .resultText { margin: 0; color: var(--muted); line-height: 1.55; max-width: 450px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      position: relative;
+      z-index: 1;
+    }
+    .metric {
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.065);
+      border-radius: 17px;
+      padding: 13px;
+      min-width: 0;
+    }
+    .metric span { display: block; color: var(--soft); font-size: 12px; margin-bottom: 6px; }
+    .metric b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .details {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .box {
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,.065);
+      border-radius: var(--r24);
+      padding: 20px;
+      box-shadow: 0 16px 54px rgba(0,0,0,.18);
+    }
+    .box h2 { margin: 0 0 9px; font-size: 18px; letter-spacing: -.02em; }
+    .box p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .linkButton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 820;
+      font-size: 13px;
+    }
+    .manual { display: none; margin-top: 14px; }
+    .manual.show { display: block; }
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      resize: vertical;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.15);
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+      padding: 14px;
+      outline: none;
+      font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    textarea:focus { border-color: rgba(88,229,111,.68); box-shadow: 0 0 0 5px rgba(88,229,111,.10); }
+    .attempts {
+      display: none;
+      margin-top: 22px;
+      border: 1px solid var(--stroke);
+      background: rgba(0,0,0,.2);
+      border-radius: var(--r24);
+      overflow: hidden;
+    }
+    .attempts.show { display: block; }
+    .attempts summary {
+      cursor: pointer;
+      padding: 16px 18px;
+      color: var(--muted);
+      font-weight: 850;
+    }
+    .attemptList { padding: 0 18px 18px; display: grid; gap: 9px; }
+    .attempt {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 14px;
+      background: rgba(255,255,255,.045);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .attempt b { color: var(--text); font-size: 13px; }
+    .attempt code { color: var(--soft); word-break: break-all; }
+    .badge {
+      border-radius: 999px;
+      padding: 5px 8px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      height: fit-content;
+      white-space: nowrap;
+    }
+    .badge.ok { color: #caffe0; border-color: rgba(88,229,111,.28); background: rgba(88,229,111,.12); }
+    .badge.no { color: #ffd2da; border-color: rgba(255,111,131,.28); background: rgba(255,111,131,.11); }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(7,17,11,.82);
+      backdrop-filter: blur(16px);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.34);
+      color: var(--text);
+      transition: opacity .18s var(--ease), transform .18s var(--ease);
+      z-index: 10;
+      max-width: calc(100% - 28px);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .srOnly {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      border: 0;
+    }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .intro, .resultPanel { min-height: auto; }
+      .details { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .shell { width: min(100% - 22px, 1120px); padding-top: 18px; }
+      .topbar { align-items: flex-start; }
+      .pill { display: none; }
+      .intro { padding: 22px; }
+      .inputRow { grid-template-columns: 1fr; }
+      button { width: 100%; }
+      .features, .metrics { grid-template-columns: 1fr; }
+      .resultPanel { padding: 14px; }
+      .orb { width: min(210px, 72vw); }
+      .attempt { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">✓</div>
+        <div>
+          <h1>Streak check</h1>
+          <p>Local, read-only Duolingo streak lookup</p>
+        </div>
+      </div>
+      <div class="pill"><span class="dot"></span><span id="connectionText">Checking local helper…</span></div>
+    </header>
+
+    <section class="hero" aria-label="Duolingo streak checker">
+      <div class="panel intro">
+        <div>
+          <div class="eyebrow">⚡ Did your streak land today?</div>
+          <h2 class="big">Know before the owl <span>gets dramatic.</span></h2>
+          <p class="sub">Enter a username and get a clear answer from streak dates, goal status, and safe read-only profile data. The helper now tries multiple endpoints, casing variants, and a manual JSON fallback for private/search-hidden accounts.</p>
+
+          <form class="formCard" id="checkForm" autocomplete="off">
+            <label for="username">Duolingo username</label>
+            <div class="inputRow">
+              <div class="inputWrap">
+                <span class="at">@</span>
+                <input id="username" name="username" placeholder="CHILLVILLE" spellcheck="false" inputmode="text" />
+              </div>
+              <button id="checkBtn" type="submit">Check</button>
+            </div>
+            <p class="miniNote">Tip: add <b>?u=CHILLVILLE</b> to this page URL to auto-check on load. The favicon 404 is gone in this version.</p>
+          </form>
+        </div>
+
+        <div class="features" aria-label="Features">
+          <div class="feature"><b>Robust</b><p>Tries the current slim endpoint, legacy endpoint, casing variants, and profile probes.</p></div>
+          <div class="feature"><b>Private fallback</b><p>Paste API JSON from your logged-in browser if public lookup cannot see the account.</p></div>
+          <div class="feature"><b>No login here</b><p>Username only. No password, no stored token, no account changes.</p></div>
+        </div>
+      </div>
+
+      <div class="panel resultPanel">
+        <div class="statusCard" id="statusCard">
+          <div class="orb" id="orb">
+            <div class="orbInner">
+              <div class="orbIcon" id="orbIcon">?</div>
+              <div class="orbValue" id="orbValue">—</div>
+              <div class="orbLabel" id="orbLabel">Ready</div>
+            </div>
+          </div>
+          <h2 class="resultTitle" id="resultTitle">Ready when you are</h2>
+          <p class="resultText" id="resultText">No account checked yet.</p>
+        </div>
+
+        <div class="metrics" aria-label="Streak details">
+          <div class="metric"><span>Streak end</span><b id="mEnd">—</b></div>
+          <div class="metric"><span>Today</span><b id="mToday">—</b></div>
+          <div class="metric"><span>Timezone</span><b id="mTz">—</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="details">
+      <div class="box">
+        <h2>When public lookup fails</h2>
+        <p>A Duolingo profile can exist but still return no public user object from unauthenticated endpoints. Click the direct API link while logged into Duolingo, copy the JSON you see, and paste it below. Nothing leaves your computer.</p>
+        <div class="actions">
+          <a class="linkButton" id="compactApiLink" target="_blank" rel="noreferrer">Open compact API</a>
+          <a class="linkButton" id="fullApiLink" target="_blank" rel="noreferrer">Open full API</a>
+          <a class="linkButton" id="profileLink" target="_blank" rel="noreferrer">Open profile</a>
+          <button class="secondary" id="toggleManual" type="button">Paste JSON</button>
+        </div>
+        <div class="manual" id="manualBox">
+          <label for="jsonPaste">Paste JSON from Duolingo</label>
+          <textarea id="jsonPaste" placeholder='{"users":[{"username":"CHILLVILLE","streak":123,"streakData":{"currentStreak":{"endDate":"2026-06-30"}}}]}'></textarea>
+          <div class="actions">
+            <button class="secondary" id="parseJson" type="button">Use pasted JSON</button>
+            <button class="secondary" id="clearJson" type="button">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>What counts as “done today”?</h2>
+        <p>The app marks today as complete if Duolingo reports <b>xpGoalMetToday</b>, or if <b>currentStreak.endDate</b> / <b>lastExtendedDate</b> matches today in the account timezone. A streak freeze can keep a streak alive without proving you personally extended it today.</p>
+      </div>
+    </section>
+
+    <details class="attempts" id="attemptDetails">
+      <summary>Diagnostic attempts</summary>
+      <div class="attemptList" id="attemptList"></div>
+    </details>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      form: $('checkForm'),
+      input: $('username'),
+      btn: $('checkBtn'),
+      connectionText: $('connectionText'),
+      orb: $('orb'),
+      orbIcon: $('orbIcon'),
+      orbValue: $('orbValue'),
+      orbLabel: $('orbLabel'),
+      resultTitle: $('resultTitle'),
+      resultText: $('resultText'),
+      mEnd: $('mEnd'),
+      mToday: $('mToday'),
+      mTz: $('mTz'),
+      attempts: $('attemptDetails'),
+      attemptList: $('attemptList'),
+      compactApiLink: $('compactApiLink'),
+      fullApiLink: $('fullApiLink'),
+      profileLink: $('profileLink'),
+      toggleManual: $('toggleManual'),
+      manualBox: $('manualBox'),
+      jsonPaste: $('jsonPaste'),
+      parseJson: $('parseJson'),
+      clearJson: $('clearJson'),
+      toast: $('toast'),
+    };
+
+    let lastUsername = 'CHILLVILLE';
+
+    const compactFields = [
+      'id','username','name','picture','streak','totalXp','xpGoalMetToday',
+      'streakData{currentStreak{length,startDate,endDate,lastExtendedDate},previousStreak{length,startDate,endDate},updatedTimeZone}'
+    ].join(',');
+
+    function ymdInTimeZone(date = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(date);
+      const get = (type) => parts.find(p => p.type === type)?.value;
+      return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+
+    function dateOnly(value) {
+      if (!value) return '';
+      if (typeof value === 'string') return value.slice(0, 10);
+      return String(value).slice(0, 10);
+    }
+
+    function pick(...values) {
+      return values.find(v => v !== undefined && v !== null && v !== '') ?? null;
+    }
+
+    function findUserObject(data, requestedUsername) {
+      if (!data) return null;
+      if (Array.isArray(data.users)) {
+        const wanted = String(requestedUsername || '').toLowerCase();
+        return data.users.find(u => String(u?.username || '').toLowerCase() === wanted) || data.users[0] || null;
+      }
+      if (data.user) return data.user;
+      if (data.username || data.id || data.streak || data.site_streak || data.streakData) return data;
+      return null;
+    }
+
+    function normalizeUser(user) {
+      if (!user) return user;
+      const out = { ...user };
+      if (out.site_streak != null && out.streak == null) out.streak = out.site_streak;
+      if (out.fullname && !out.name) out.name = out.fullname;
+      return out;
+    }
+
+    function analyzeUser(user) {
+      const streakData = user?.streakData || {};
+      const current = streakData.currentStreak || {};
+      const tz = pick(streakData.updatedTimeZone, user?.timezone, user?.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+      const today = ymdInTimeZone(new Date(), tz);
+      const endDate = dateOnly(pick(current.endDate, user?.streakEndDate));
+      const lastExtended = dateOnly(pick(current.lastExtendedDate, user?.lastExtendedDate));
+      const streak = Number(pick(current.length, user?.streak, user?.site_streak, 0)) || 0;
+      const xpGoalMetToday = user?.xpGoalMetToday === true;
+      const completed = xpGoalMetToday || endDate === today || lastExtended === today;
+      const evidence = [];
+      if (xpGoalMetToday) evidence.push('xpGoalMetToday is true');
+      if (endDate === today) evidence.push('currentStreak.endDate matches today');
+      if (lastExtended === today) evidence.push('currentStreak.lastExtendedDate matches today');
+      if (!evidence.length && endDate) evidence.push(`latest streak end date is ${endDate}`);
+      return { tz, today, endDate, lastExtended, streak, completed, evidence };
+    }
+
+    function setLinks(username, directUrls = null) {
+      lastUsername = (username || lastUsername || 'CHILLVILLE').replace(/^@+/, '');
+      const compact = new URL('https://www.duolingo.com/2017-06-30/users');
+      compact.searchParams.set('username', lastUsername);
+      compact.searchParams.set('fields', compactFields);
+      const full = new URL('https://www.duolingo.com/2017-06-30/users');
+      full.searchParams.set('username', lastUsername);
+      const profile = `https://www.duolingo.com/profile/${encodeURIComponent(lastUsername)}`;
+      els.compactApiLink.href = directUrls?.compactApi || String(compact);
+      els.fullApiLink.href = directUrls?.fullApi || String(full);
+      els.profileLink.href = directUrls?.profile || profile;
+    }
+
+    function setLoading(username) {
+      els.btn.disabled = true;
+      els.orb.className = 'orb loading';
+      els.orbIcon.textContent = '…';
+      els.orbValue.textContent = '—';
+      els.orbLabel.textContent = 'Checking';
+      els.resultTitle.textContent = `Checking @${username}`;
+      els.resultText.textContent = 'Trying the local helper and Duolingo read-only endpoints.';
+      els.mEnd.textContent = '—';
+      els.mToday.textContent = '—';
+      els.mTz.textContent = '—';
+      els.attempts.classList.remove('show');
+      els.attemptList.innerHTML = '';
+    }
+
+    function showResult(user, meta = {}) {
+      user = normalizeUser(user);
+      const a = analyzeUser(user);
+      const name = user?.username ? `@${user.username}` : '@user';
+      els.orb.className = a.completed ? 'orb' : 'orb warn';
+      els.orbIcon.textContent = a.completed ? '🔥' : '🌙';
+      els.orbValue.textContent = String(a.streak || '—');
+      els.orbLabel.textContent = a.completed ? 'Safe today' : 'Not yet';
+      els.resultTitle.textContent = a.completed ? 'Your streak landed today.' : 'No clear completion today yet.';
+      const sourceText = meta.source ? ` Source: ${meta.source}.` : '';
+      const evidenceText = a.evidence.length ? a.evidence.join(', ') : 'No streak-date evidence found.';
+      els.resultText.textContent = `${name}: ${evidenceText}.${sourceText}`;
+      els.mEnd.textContent = a.endDate || a.lastExtended || '—';
+      els.mToday.textContent = a.today || '—';
+      els.mTz.textContent = a.tz || '—';
+      if (meta.attempts) renderAttempts(meta.attempts);
+      showToast(a.completed ? 'Streak looks complete today.' : 'No clear completion found for today.');
+    }
+
+    function showError(message, data = {}) {
+      els.orb.className = 'orb bad';
+      els.orbIcon.textContent = '⚠️';
+      els.orbValue.textContent = '—';
+      els.orbLabel.textContent = 'Failed';
+      els.resultTitle.textContent = 'Couldn’t check this account.';
+      els.resultText.textContent = message || 'The lookup failed.';
+      els.mEnd.textContent = '—';
+      els.mToday.textContent = ymdInTimeZone();
+      els.mTz.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (data.directUrls) setLinks(lastUsername, data.directUrls);
+      renderAttempts(data.attempts || []);
+      showToast('Lookup failed. Try direct API + paste JSON.');
+    }
+
+    function renderAttempts(attempts) {
+      els.attemptList.innerHTML = '';
+      if (!attempts.length) {
+        els.attempts.classList.remove('show');
+        return;
+      }
+      for (const item of attempts) {
+        const row = document.createElement('div');
+        row.className = 'attempt';
+        row.innerHTML = `
+          <div>
+            <b></b><br>
+            <code></code>
+            ${item.excerpt ? `<div style="margin-top:6px;color:rgba(243,255,246,.52)"></div>` : ''}
+          </div>
+          <span class="badge ${item.ok ? 'ok' : 'no'}"></span>
+        `;
+        row.querySelector('b').textContent = item.label || 'Attempt';
+        row.querySelector('code').textContent = item.url || '';
+        const extra = row.querySelector('div div');
+        if (extra) extra.textContent = item.excerpt;
+        row.querySelector('.badge').textContent = item.status ? `${item.status} · ${item.ms || 0}ms` : `network · ${item.ms || 0}ms`;
+        els.attemptList.appendChild(row);
+      }
+      els.attempts.classList.add('show');
+    }
+
+    function showToast(text) {
+      els.toast.textContent = text;
+      els.toast.classList.add('show');
+      clearTimeout(showToast.t);
+      showToast.t = setTimeout(() => els.toast.classList.remove('show'), 2800);
+    }
+
+    async function checkUsername(username) {
+      username = String(username || '').trim().replace(/^@+/, '');
+      if (!username) {
+        els.input.focus();
+        showToast('Enter a username first.');
+        return;
+      }
+      setLinks(username);
+      setLoading(username);
+      try {
+        const res = await fetch(`/api/streak?username=${encodeURIComponent(username)}`, { cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) {
+          throw Object.assign(new Error(data?.error || `Local helper returned ${res.status}.`), { data });
+        }
+        showResult(data.user, { source: data.source, attempts: data.attempts });
+      } catch (error) {
+        showError(error.data?.error || error.message || 'Request failed.', error.data || {});
+      } finally {
+        els.btn.disabled = false;
+      }
+    }
+
+    function parseManualJson() {
+      const text = els.jsonPaste.value.trim();
+      if (!text) return showToast('Paste JSON first.');
+      try {
+        const data = JSON.parse(text);
+        const user = findUserObject(data, lastUsername);
+        if (!user) throw new Error('Could not find a user object in that JSON.');
+        showResult(user, { source: 'manual pasted JSON' });
+      } catch (error) {
+        showError(`Could not parse/use the pasted JSON: ${error.message}`);
+      }
+    }
+
+    async function checkLocalHelper() {
+      try {
+        const res = await fetch('/api/streak?username=__definitely_not_a_real_user__', { cache: 'no-store' });
+        if (res.status === 404 || res.status === 400 || res.status === 200) {
+          els.connectionText.textContent = 'Connected locally';
+        } else {
+          els.connectionText.textContent = `Local helper responded ${res.status}`;
+        }
+      } catch {
+        els.connectionText.textContent = 'Open with start.bat / node server.js';
+      }
+    }
+
+    els.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      checkUsername(els.input.value);
+    });
+    els.toggleManual.addEventListener('click', () => {
+      els.manualBox.classList.toggle('show');
+      if (els.manualBox.classList.contains('show')) els.jsonPaste.focus();
+    });
+    els.parseJson.addEventListener('click', parseManualJson);
+    els.clearJson.addEventListener('click', () => { els.jsonPaste.value = ''; els.jsonPaste.focus(); });
+
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('u') || params.get('username') || '';
+    setLinks(initial || 'CHILLVILLE');
+    if (initial) {
+      els.input.value = initial;
+      checkUsername(initial);
+    }
+    checkLocalHelper();
+  </script>
+</body>
+</html>
